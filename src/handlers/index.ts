@@ -2,14 +2,10 @@
  import User from '../models/User';
  import slug from 'slug';
  import { Request, Response } from 'express';
- import { hashPassword } from '../utils/auth';
+ import { checkPassword, hashPassword } from '../utils/auth';
  import { validationResult } from 'express-validator';
 
  export const createAccount = async (req: Request, res: Response) => {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
-    }
     try {
         const { handle, name, email, password } = req.body;
     
@@ -30,5 +26,17 @@
     } catch (error) {
         console.error(colors.red.italic('Registration failed:'), error.message);
         return res.status(500).json({ message: 'Registration failed' });
+    }
+}
+export const login = async (req: Request, res: Response) => {
+    const {email, password } = req.body;  
+
+    const userExist = await User.findOne({ email });
+    if (!userExist) {
+        return res.status(404).json({ message: 'Email not registered' });
+    }
+    const isPasswordValid = await checkPassword(password, userExist.password);
+    if (!isPasswordValid) {
+        return res.status(401).json({ message: 'Invalid password' });
     }
 }
